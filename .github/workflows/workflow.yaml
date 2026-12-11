@@ -53,15 +53,20 @@ jobs:
           context: .
           # Pusher kun om det ikke er en pull request
           push: ${{ github.event_name != 'pull_request' }}
+          # Laster imaget lokalt på PR slik at Pharos kan skanne det
+          load: ${{ github.event_name == 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
       - name: Run Pharos
         uses: kartverket/pharos@aee5b200a4bb042954127dd1446408d2841fcc29 # v0.7.1
         with:
-          image_url: ghcr.io/kartverket/skip-demo:sha-${{ steps.build.outputs.image_digest }}
+          image_url: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
 
-      - uses: kartverket/actions/apps-repo/update-image@422942a6aa037b5ea343e7b5cf484253879c1b72
+      - name: Update image in apps repo
+        # Kjører kun når imaget faktisk er pushet (ikke på PR)
+        if: github.event_name != 'pull_request'
+        uses: kartverket/actions/apps-repo/update-image@422942a6aa037b5ea343e7b5cf484253879c1b72
         with:
           apps-repo: kartverket/skip-team-apps
           identity: demo-app
