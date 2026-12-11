@@ -69,7 +69,7 @@ jobs:
         uses: kartverket/actions/apps-repo/update-image@422942a6aa037b5ea343e7b5cf484253879c1b72
         with:
           apps-repo: kartverket/skip-team-apps
-          identity: demo-app
+          identity: skip-demo
           image: ghcr.io/${{ github.repository }}
           tag: ${{ github.sha }}
           digest: ${{ steps.build.outputs.digest }}
