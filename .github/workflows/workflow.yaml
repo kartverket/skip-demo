@@ -73,5 +73,6 @@ jobs:
           image: ghcr.io/${{ github.repository }}
           tag: ${{ github.sha }}
           digest: ${{ steps.build.outputs.digest }}
+          #Hvilke filer som skal ha endret image referanse i apps-repoet
           files: |
             env/atkv3-sandbox/skip-team-demo-app/app.jsonnet
