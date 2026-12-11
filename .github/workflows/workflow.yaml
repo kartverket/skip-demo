@@ -61,7 +61,7 @@ jobs:
       - name: Run Pharos
         uses: kartverket/pharos@aee5b200a4bb042954127dd1446408d2841fcc29 # v0.7.1
         with:
-          image_url: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
+          image_url: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}
 
       - name: Update image in apps repo
         # Kjører kun når imaget faktisk er pushet (ikke på PR)
