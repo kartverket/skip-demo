@@ -59,7 +59,7 @@ jobs:
       - name: Run Pharos
         uses: kartverket/pharos@aee5b200a4bb042954127dd1446408d2841fcc29 # v0.7.1
         with:
-          image_url: docker pull ghcr.io/kartverket/skip-demo:sha-${{ steps.build.outputs.image_digest }}
+          image_url: ghcr.io/kartverket/skip-demo:sha-${{ steps.build.outputs.image_digest }}
 
       - uses: kartverket/actions/apps-repo/update-image@422942a6aa037b5ea343e7b5cf484253879c1b72
         with:
