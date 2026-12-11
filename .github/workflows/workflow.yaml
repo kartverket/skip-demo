@@ -15,10 +15,11 @@ jobs:
     runs-on: ubuntu-latest
     # Definerer rettigheter for jobben
     permissions:
+      actions: read
       contents: read
       packages: write
       id-token: write
-      security-events: read
+      security-events: write
     outputs:
       image_digest: ${{ steps.build.outputs.digest }}
 
