@@ -17,8 +17,9 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
     outputs:
-      image_digest: ${{ steps.build-image.outputs.digest }}
+      image_digest: ${{ steps.build.outputs.digest }}
 
     steps:
       - name: Checkout repository
@@ -44,7 +45,7 @@ jobs:
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
 
       - name: Build and push Docker image
-        id: build-image
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -53,23 +54,17 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
-  # Skanner Dockerfile og det nylig publiserte imaget for sårbarheter.
-  # Resultatene vises under Security -> Code scanning og i Utviklerportalen.
-  # https://skip.kartverket.no/docs/applikasjon-utrulling/github-actions/pharos
-  pharos:
-    name: Run Pharos
-    needs: build
-    runs-on: ubuntu-latest
-    # Imaget må være pushet før det kan skannes, så vi skanner kun ved push til hovedbranchen
-    if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
-    permissions:
-      actions: read
-      packages: read
-      contents: read
-      security-events: write
-
-    steps:
       - name: Run Pharos
         uses: kartverket/pharos@aee5b200a4bb042954127dd1446408d2841fcc29 # v0.7.1
         with:
           image_url: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ needs.build.outputs.image_digest }}
+
+      - uses: kartverket/actions/apps-repo/update-image@422942a6aa037b5ea343e7b5cf484253879c1b72
+        with:
+          apps-repo: kartverket/skip-team-apps
+          identity: demo-app
+          image: ghcr.io/${{ github.repository }}
+          tag: ${{ github.sha }}
+          digest: ${{ steps.build.outputs.digest }}
+          files: |
+            env/atkv3-sandbox/skip-team-demo-app/app.jsonnet
