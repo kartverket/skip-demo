@@ -1,4 +1,4 @@
-name: Docker Image CI
+name: Build and deploy
 
 on:
   push:
@@ -6,23 +6,24 @@ on:
   pull_request:
     branches: [ "main" ]
 
+# Én kjøring om gangen per branch, så et eldre bygg aldri deployes over et nyere.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    # Definerer rettigheter for jobben
     permissions:
-      actions: read
       contents: read
-      packages: write
-      id-token: write
-      security-events: write
+      packages: write # Pushe imaget til GHCR
+      security-events: write # Pharos laster opp funn til Code scanning
+      actions: read # Påkrevd for SARIF-opplasting i private repoer
     outputs:
-      image_digest: ${{ steps.build.outputs.digest }}
-
+      digest: ${{ steps.build.outputs.digest }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,49 +31,60 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - name: Log in to the Container registry
+      - name: Log in to GHCR
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          registry: ${{ env.REGISTRY }}
+          registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract metadata (tags, labels) for Docker
+      - name: Extract tags and labels
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          images: ${{ env.IMAGE }}
           tags: |
             type=sha,format=long
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=latest,enable={{is_default_branch}}
 
-      - name: Build and push Docker image
+      - name: Build and push image
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          # Pusher kun om det ikke er en pull request
-          push: ${{ github.event_name != 'pull_request' }}
-          # Laster imaget lokalt på PR slik at Pharos kan skanne det
-          load: ${{ github.event_name == 'pull_request' }}
+          push: ${{ github.event_name == 'push' }} # PR-er bygges kun som kontroll
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
       - name: Run Pharos
+        if: github.event_name == 'push' # Pharos henter imaget fra GHCR, så det må være pushet
         uses: kartverket/pharos@aee5b200a4bb042954127dd1446408d2841fcc29 # v0.7.1
         with:
-          image_url: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
+          image_url: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
 
+  deploy:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # OIDC-token for Octo STS (apps-repoet) og Argo CD
+    steps:
       - name: Update image in apps repo
-        # Kjører kun når imaget faktisk er pushet (ikke på PR)
-        if: github.event_name != 'pull_request'
-        uses: kartverket/actions/apps-repo/update-image@422942a6aa037b5ea343e7b5cf484253879c1b72
+        id: update
+        uses: kartverket/actions/apps-repo/update-image@a68c06dc48e69f279f2e9b2e489ddff6a70a0f78 # main (ikke release ennå)
         with:
           apps-repo: kartverket/skip-team-apps
-          identity: skip-demo
-          image: ghcr.io/${{ github.repository }}
-          tag: ${{ github.sha }}
-          digest: ${{ steps.build.outputs.digest }}
-          #Hvilke filer som skal ha endret image referanse i apps-repoet
-          files: |
-            env/atkv3-sandbox/skip-team-demo-app/app.jsonnet
+          identity: skip-demo # .github/chainguard/skip-demo.sts.yaml i apps-repoet
+          image: ${{ env.IMAGE }}
+          tag: sha-${{ github.sha }}
+          digest: ${{ needs.build.outputs.digest }}
+          files: env/atkv3-sandbox/skip-team-demo-app/app.jsonnet
+
+      - name: Wait for Argo CD sync
+        uses: kartverket/actions/apps-repo/wait-for-sync@c41f1592652b53381afc8ee9736cf542587f193d # kartverket/actions#43 (ikke merget)
+        with:
+          argocd-url: https://argo-sandbox.kartverket.dev
+          app-name: atkv3-skip-team-demo
+          expected-revision: ${{ steps.update.outputs.commit-sha }}
+          tailscale-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          tailscale-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
