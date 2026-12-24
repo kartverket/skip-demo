@@ -71,7 +71,7 @@ jobs:
     steps:
       - name: Update image in apps repo
         id: update
-        uses: kartverket/actions/apps-repo/update-image@a68c06dc48e69f279f2e9b2e489ddff6a70a0f78 # main (ikke release ennå)
+        uses: kartverket/actions/apps-repo/update-image@7c28ef7cbb77c72f55d7195f66db7dc25e476677 # main (ikke release ennå)
         with:
           apps-repo: kartverket/skip-team-apps
           identity: skip-demo # .github/chainguard/skip-demo.sts.yaml i apps-repoet
