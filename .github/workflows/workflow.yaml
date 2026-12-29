@@ -71,7 +71,7 @@ jobs:
     steps:
       - name: Update image in apps repo
         id: update
-        uses: kartverket/actions/apps-repo/update-image@7c28ef7cbb77c72f55d7195f66db7dc25e476677 # main (ikke release ennå)
+        uses: kartverket/actions/apps-repo/update-image@c2d0288b3c430e70fdb6a2b6aae77592a656f8bb # main (ikke release enda)
         with:
           apps-repo: kartverket/skip-team-apps
           identity: skip-demo # .github/chainguard/skip-demo.sts.yaml i apps-repoet
@@ -81,7 +81,7 @@ jobs:
           files: env/atkv3-sandbox/skip-team-demo-app/app.jsonnet
 
       - name: Wait for Argo CD sync
-        uses: kartverket/actions/apps-repo/wait-for-sync@86d04e4c229f6155b572bf0ec3f2437ad359b3cf # kartverket/actions#43 (ikke merget)
+        uses: kartverket/actions/apps-repo/wait-for-sync@c2d0288b3c430e70fdb6a2b6aae77592a656f8bb # main (ikke release enda)
         with:
           argocd-url: https://argo-sandbox.kartverket.dev
           app-name: atkv3-skip-team-demo
