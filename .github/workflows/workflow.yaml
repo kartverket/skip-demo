@@ -84,7 +84,7 @@ jobs:
         uses: kartverket/actions/apps-repo/wait-for-sync@c2d0288b3c430e70fdb6a2b6aae77592a656f8bb # main (ikke release enda)
         with:
           argocd-url: https://argo-sandbox.kartverket.dev
-          app-name: atkv3-skip-team-demo
+          app-name: atkv3-skip-team-demo-app
           expected-revision: ${{ steps.update.outputs.commit-sha }}
           tailscale-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           tailscale-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
