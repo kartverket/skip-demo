@@ -81,7 +81,7 @@ jobs:
           files: env/atkv3-sandbox/skip-team-demo-app/app.jsonnet
 
       - name: Wait for Argo CD sync
-        uses: kartverket/actions/apps-repo/wait-for-sync@c41f1592652b53381afc8ee9736cf542587f193d # kartverket/actions#43 (ikke merget)
+        uses: kartverket/actions/apps-repo/wait-for-sync@86d04e4c229f6155b572bf0ec3f2437ad359b3cf # kartverket/actions#43 (ikke merget)
         with:
           argocd-url: https://argo-sandbox.kartverket.dev
           app-name: atkv3-skip-team-demo
